@@ -59,7 +59,30 @@ small,.muted{color:var(--muted)}#status{margin-top:12px;color:var(--gold)}
 const keys=["model","year","mileage","transmission","engine","fuel","drive","steering","color","doors","seats"];
 const fields=document.getElementById("fields");
 names.forEach((n,i)=>{const d=document.createElement("div");d.innerHTML=`<label>${n}</label><input data-key="${keys[i]}" placeholder="${n}">`;fields.appendChild(d)});
+
 let photos=[];
+const selectedPhotos = new Set();
+
+function updateSelectionCount(){
+  document.getElementById("selectionCount").textContent =
+    `${selectedPhotos.size} photo(s) selected`;
+}
+
+document.getElementById("selectAll").onclick = () => {
+  if(selectedPhotos.size === photos.length){
+    selectedPhotos.clear();
+  } else {
+    photos.forEach(src => selectedPhotos.add(src));
+  }
+
+  document.querySelectorAll("#gallery input[type=checkbox]")
+    .forEach((checkbox, index) => {
+      checkbox.checked = selectedPhotos.has(photos[index]);
+    });
+
+  updateSelectionCount();
+};
+
 const val=k=>document.querySelector(`[data-key="${k}"]`).value.trim();
 function render(){let lines=[val("model")||"VEHICLE LISTING",`Year: ${val("year")||"-"}`,`Mileage: ${val("mileage")||"-"}`,`Transmission: ${val("transmission")||"-"}`,`Engine Capacity: ${val("engine")||"-"}`,`Fuel: ${val("fuel")||"-"}`,`Drive: ${val("drive")||"-"}`,`Steering: ${val("steering")||"-"}`,`Exterior Color: ${val("color")||"-"}`];
 if(val("doors"))lines.push(`Doors: ${val("doors")}`);if(val("seats"))lines.push(`Seats: ${val("seats")}`);
@@ -79,7 +102,34 @@ Object.entries(mapping).forEach(([k,v])=>{if(data.specs?.[v])document.querySelec
 if(data.features?.length)document.getElementById("features").value=data.features.join("\n");
 if(data.price)document.getElementById("price").value=data.price;
 photos=data.photos||[];const g=document.getElementById("gallery");g.innerHTML="";
-photos.forEach(src=>{const img=document.createElement("img");img.src=src;img.loading="lazy";img.onerror=()=>img.remove();g.appendChild(img)});
+
+selectedPhotos.clear();
+
+photos.forEach(src => {
+  const card = document.createElement("div");
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = false;
+  checkbox.style.width = "auto";
+
+  checkbox.onchange = () => {
+    if(checkbox.checked) selectedPhotos.add(src);
+    else selectedPhotos.delete(src);
+    updateSelectionCount();
+  };
+
+  const img = document.createElement("img");
+  img.src = src;
+  img.loading = "lazy";
+  img.onerror = () => card.remove();
+
+  card.appendChild(checkbox);
+  card.appendChild(img);
+  g.appendChild(card);
+});
+
+updateSelectionCount();
 document.getElementById("photoCount").textContent=`${photos.length} photo link(s) found.`;
 render();status.textContent="Extraction complete. Please verify the information.";
 }catch(e){status.textContent="Could not extract: "+e.message}
