@@ -41,7 +41,16 @@ small,.muted{color:var(--muted)}#status{margin-top:12px;color:var(--gold)}
 <label for="price">Vehicle price (USD)</label><input id="price" placeholder="e.g. 6,861">
 <button id="copy">Copy formatted listing</button><button class="secondary" id="save">Save photo links</button>
 </section>
-<section class="panel"><h2>Listing photos</h2><div id="gallery"></div><p class="muted" id="photoCount"></p></section>
+
+<section class="panel">
+  <h2>Listing photos</h2>
+  <button id="selectAll" class="secondary">Select All</button>
+  <button id="downloadSelected">Download Selected Photos (ZIP)</button>
+  <div id="selectionCount" class="muted">0 photos selected</div>
+  <div id="gallery"></div>
+  <p class="muted" id="photoCount"></p>
+</section>
+
 <section class="panel"><h2>Formatted listing</h2><pre id="output">Your formatted listing will appear here.</pre></section>
 <small>Note: extraction depends on the source website. Some sites block automated access or load listing data with JavaScript. Verify all details before sending to customers.</small>
 </main>
