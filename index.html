@@ -280,6 +280,7 @@ document.getElementById("selectAll").onclick = () => {
   updateSelectionCount();
 };
 
+
 // ZIP DOWNLOAD
 document.getElementById("downloadSelected").onclick = async () => {
   if (selectedPhotos.size === 0) {
@@ -288,7 +289,7 @@ document.getElementById("downloadSelected").onclick = async () => {
   }
 
   if (typeof JSZip === "undefined") {
-    alert("ZIP library did not load. Please refresh the page.");
+    alert("ZIP library not loaded. Please refresh the page.");
     return;
   }
 
@@ -308,26 +309,45 @@ document.getElementById("downloadSelected").onclick = async () => {
         const response = await fetch(proxyURL);
 
         if (!response.ok) {
-          console.error("Image proxy error:", response.status, src);
+          console.error("Image download failed:", response.status, src);
           continue;
         }
 
         const blob = await response.blob();
+        const imageBitmap = await createImageBitmap(blob);
 
-        const extension =
-          blob.type.includes("png") ? "png" :
-          blob.type.includes("webp") ? "webp" : "jpg";
+        const canvas = document.createElement("canvas");
+        canvas.width = imageBitmap.width;
+        canvas.height = Math.round(imageBitmap.height * 0.82);
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.drawImage(
+          imageBitmap,
+          0, 0,
+          imageBitmap.width, canvas.height,
+          0, 0,
+          canvas.width, canvas.height
+        );
+
+        imageBitmap.close();
+
+        const croppedBlob = await new Promise(resolve =>
+          canvas.toBlob(resolve, "image/jpeg", 0.95)
+        );
+
+        if (!croppedBlob) continue;
 
         count++;
-        zip.file(`vehicle-photo-${count}.${extension}`, blob);
+        zip.file(`Image ${count}.jpg`, croppedBlob);
 
       } catch (error) {
-        console.error("Photo download failed:", src, error);
+        console.error("Photo processing failed:", src, error);
       }
     }
 
     if (count === 0) {
-      alert("No photos could be downloaded. Check the image links and Worker.");
+      alert("Could not process selected photos.");
       return;
     }
 
@@ -336,14 +356,12 @@ document.getElementById("downloadSelected").onclick = async () => {
     const link = document.createElement("a");
 
     link.href = downloadURL;
-    link.download = "vehicle-photos.zip";
+    link.download = "Vehicle Photos.zip";
     document.body.appendChild(link);
     link.click();
     link.remove();
 
-    setTimeout(() => URL.revokeObjectURL(downloadURL), 3000);
-
-    alert(`${count} photos added to your ZIP file.`);
+    setTimeout(() => URL.revokeObjectURL(downloadURL), 5000);
 
   } catch (error) {
     console.error(error);
