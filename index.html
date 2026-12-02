@@ -130,6 +130,7 @@ function updateSelectionCount(){
     `${selectedPhotos.size} photo(s) selected`;
 }
 document.getElementById("downloadSelected").onclick = async () => {
+  alert("ZIP BUTTON CLICKED");
   if (selectedPhotos.size === 0) {
     alert("Please select photos first.");
     return;
