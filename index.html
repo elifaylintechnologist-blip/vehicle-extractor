@@ -1,265 +1,494 @@
 
-document.getElementById("downloadSelected").onclick = async () => {
-  if (selectedPhotos.size === 0) {
-    alert("Please select photos first.");
-    return;
-  }
 
-  if (typeof JSZip === "undefined") {
-    alert("ZIP library not loaded. Please refresh the page.");
-    return;
-  }
-
-  const button = document.getElementById("downloadSelected");
-  button.disabled = true;
-  button.textContent = "Creating ZIP...";
-
-  try {
-    const zip = new JSZip();
-    let count = 0;
-
-    for (const src of selectedPhotos) {
-      try {
-        const proxyURL =
-          "https://vehicle-extractor-api.elifaylintechnologist.workers.dev/image?url=" +
-          encodeURIComponent(src);
-
-        const response = await fetch(proxyURL);
-
-        if (!response.ok) continue;
-
-        const blob = await response.blob();
-        const extension = blob.type.includes("png") ? "png" : "jpg";
-
-        count++;
-        zip.file(`photo-${count}.${extension}`, blob);
-      } catch (error) {
-        console.error("Photo download failed:", src, error);
-      }
-    }
-
-    if (count === 0) {
-      alert("Could not download selected photos.");
-      return;
-    }
-
-    const content = await zip.generateAsync({ type: "blob" });
-    const downloadURL = URL.createObjectURL(content);
-    const link = document.createElement("a");
-
-    link.href = downloadURL;
-    link.download = "vehicle-photos.zip";
-    link.click();
-
-    URL.revokeObjectURL(downloadURL);
-  } catch (error) {
-    alert("ZIP creation failed. Please try again.");
-    console.error(error);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Download Selected Photos (ZIP)";
-  }
-};
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yokohama Automotive | Listing Extractor</title>
-<style>
-:root{--bg:#101317;--panel:#191f25;--line:#303943;--gold:#d5ad62;--txt:#f2f3f4;--muted:#aab2bb}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 Arial,sans-serif}
-main{max-width:1000px;margin:42px auto;padding:24px}.brand{color:var(--gold);letter-spacing:2px;font-size:13px;font-weight:bold}
-h1{font-size:32px;margin:8px 0}.sub{color:var(--muted);margin-bottom:26px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:18px 0}
-label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
-input,textarea{width:100%;background:#0f1317;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit}
-button{background:var(--gold);color:#151515;border:0;border-radius:8px;padding:12px 18px;font-weight:bold;cursor:pointer;margin:10px 8px 0 0}
-button.secondary{background:#303943;color:white}button:disabled{opacity:.5;cursor:wait}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-small,.muted{color:var(--muted)}#status{margin-top:12px;color:var(--gold)}
-#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEHICLE EXTRACTOR</title>
 
-#gallery img{
-  width:100%;
-  height:130px;
-  object-fit:cover;
-  object-position:top;
-  clip-path:inset(0 0 18% 0);
-  border-radius:8px;
-  border:1px solid var(--line);
+<style>
+:root {
+  --bg: #101317;
+  --panel: #191f25;
+  --line: #303943;
+  --gold: #d5ad62;
+  --txt: #f2f3f4;
+  --muted: #aab2bb;
 }
 
-}pre{white-space:pre-wrap;word-break:break-word;background:#0f1317;padding:14px;border-radius:8px}
-</style></head>
-<body><main>
-<div class="brand">YOKOHAMA AUTOMOTIVE</div><h1>Vehicle Listing Extractor</h1>
-<div class="sub">Paste a public vehicle listing URL to collect available specifications and photo links.</div>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font: 16px/1.5 Arial, sans-serif;
+}
+
+main {
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+.brand {
+  color: var(--gold);
+  letter-spacing: 2px;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+h1 { font-size: 30px; margin: 8px 0; }
+
+.sub, .muted, small { color: var(--muted); }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  margin: 18px 0;
+}
+
+label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 12px 0 6px;
+}
+
+input, textarea {
+  width: 100%;
+  background: #0f1317;
+  color: var(--txt);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+}
+
+button {
+  background: var(--gold);
+  color: #151515;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px 8px 0 0;
+}
+
+button.secondary {
+  background: #303943;
+  color: white;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+#status {
+  margin-top: 12px;
+  color: var(--gold);
+}
+
+#gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.photo-card {
+  background: #0f1317;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.photo-card input {
+  width: auto;
+  margin: 5px;
+}
+
+.photo-card img {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  object-position: top;
+  clip-path: inset(0 0 18% 0);
+  border-radius: 6px;
+}
+
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #0f1317;
+  padding: 14px;
+  border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<div class="brand">VEHICLE EXTRACTOR</div>
+<h1>Vehicle Listing Extractor</h1>
+<div class="sub">Extract vehicle specifications, features and photos from listing URLs.</div>
+
 <section class="panel">
-<label for="url">Vehicle listing URL</label><input id="url" type="url" placeholder="https://www.example.com/vehicle-listing">
-<button id="extract">Extract Listing</button><div id="status">Enter a listing URL to begin.</div>
-</section>
-<section class="panel"><h2>Vehicle specifications</h2><div class="grid" id="fields"></div>
-<label for="features">Features (one per line)</label><textarea id="features" rows="4"></textarea>
-<label for="price">Vehicle price (USD)</label><input id="price" placeholder="e.g. 6,861">
-<button id="copy">Copy formatted listing</button><button class="secondary" id="save">Save photo links</button>
+  <label for="url">Vehicle listing URL</label>
+  <input id="url" type="url" placeholder="Paste vehicle listing link here">
+  <button id="extract">Extract Listing</button>
+  <div id="status">Enter a vehicle listing URL to begin.</div>
 </section>
 
 <section class="panel">
-  <h2>Listing photos</h2>
-  <button id="selectAll" class="secondary">Select All</button>
+  <h2>Vehicle Specifications</h2>
+  <div class="grid" id="fields"></div>
+
+  <label for="features">Features (one per line)</label>
+  <textarea id="features" rows="5"></textarea>
+
+  <label for="price">Vehicle Price (USD)</label>
+  <input id="price" placeholder="e.g. 6,861">
+
+  <button id="copy">Copy Formatted Listing</button>
+  <button class="secondary" id="save">Save Photo Links</button>
+</section>
+
+<section class="panel">
+  <h2>Listing Photos</h2>
+  <button class="secondary" id="selectAll">Select All</button>
   <button id="downloadSelected">Download Selected Photos (ZIP)</button>
   <div id="selectionCount" class="muted">0 photos selected</div>
   <div id="gallery"></div>
-  <p class="muted" id="photoCount"></p>
+  <p id="photoCount" class="muted"></p>
 </section>
 
-<section class="panel"><h2>Formatted listing</h2><pre id="output">Your formatted listing will appear here.</pre></section>
-<small>Note: extraction depends on the source website. Some sites block automated access or load listing data with JavaScript. Verify all details before sending to customers.</small>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script>const names=["Model title","Year","Mileage","Transmission","Engine Capacity","Fuel","Drive","Steering","Exterior Color","Doors","Seats"];
-const keys=["model","year","mileage","transmission","engine","fuel","drive","steering","color","doors","seats"];
-const fields=document.getElementById("fields");
-names.forEach((n,i)=>{const d=document.createElement("div");d.innerHTML=`<label>${n}</label><input data-key="${keys[i]}" placeholder="${n}">`;fields.appendChild(d)});
+<section class="panel">
+  <h2>Formatted Listing</h2>
+  <pre id="output">Your formatted listing will appear here.</pre>
+</section>
 
-let photos=[];
+<small>Always verify extracted specifications and prices against the original listing.</small>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+const WORKER_URL =
+  "https://vehicle-extractor-api.elifaylintechnologist.workers.dev";
+
+const names = [
+  "Model title", "Year", "Mileage", "Transmission",
+  "Engine Capacity", "Fuel", "Drive", "Steering",
+  "Exterior Color", "Doors", "Seats"
+];
+
+const keys = [
+  "model", "year", "mileage", "transmission",
+  "engine", "fuel", "drive", "steering",
+  "color", "doors", "seats"
+];
+
+const fields = document.getElementById("fields");
+
+names.forEach((name, index) => {
+  const div = document.createElement("div");
+  div.innerHTML =
+    `<label>${name}</label>
+     <input data-key="${keys[index]}" placeholder="${name}">`;
+  fields.appendChild(div);
+});
+
+let photos = [];
 const selectedPhotos = new Set();
 
-function updateSelectionCount(){
+function updateSelectionCount() {
   document.getElementById("selectionCount").textContent =
     `${selectedPhotos.size} photo(s) selected`;
 }
-document.getElementById("downloadSelected").onclick = async () => {
-  alert("ZIP BUTTON CLICKED");
-  if (selectedPhotos.size === 0) {
-    alert("Please select photos first.");
-    return;
+
+function val(key) {
+  return document.querySelector(`[data-key="${key}"]`).value.trim();
+}
+
+function render() {
+  const lines = [
+    val("model") || "VEHICLE LISTING",
+    `Year: ${val("year") || "-"}`,
+    `Mileage: ${val("mileage") || "-"}`,
+    `Transmission: ${val("transmission") || "-"}`,
+    `Engine Capacity: ${val("engine") || "-"}`,
+    `Fuel: ${val("fuel") || "-"}`,
+    `Drive: ${val("drive") || "-"}`,
+    `Steering: ${val("steering") || "-"}`,
+    `Exterior Color: ${val("color") || "-"}`
+  ];
+
+  if (val("doors")) lines.push(`Doors: ${val("doors")}`);
+  if (val("seats")) lines.push(`Seats: ${val("seats")}`);
+
+  lines.push(
+    "",
+    "FEATURES:",
+    ...document.getElementById("features").value
+      .split("\n")
+      .map(x => x.trim())
+      .filter(Boolean)
+      .map(x => "* " + x)
+  );
+
+  const price = document.getElementById("price").value.trim();
+
+  if (price) {
+    lines.push("", `VEHICLE PRICE: $${price} USD`);
   }
 
-  if (typeof JSZip === "undefined") {
-    alert("ZIP library not loaded. Please refresh the page.");
-    return;
-  }
+  document.getElementById("output").textContent =
+    lines.join("\n");
+}
 
-  const button = document.getElementById("downloadSelected");
-  button.disabled = true;
-  button.textContent = "Creating ZIP...";
-
-  try {
-    const zip = new JSZip();
-    let count = 0;
-
-    for (const src of selectedPhotos) {
-      try {
-        const proxyURL =
-          "https://vehicle-extractor-api.elifaylintechnologist.workers.dev/image?url=" +
-          encodeURIComponent(src);
-
-        const response = await fetch(proxyURL);
-
-        if (!response.ok) continue;
-
-        const blob = await response.blob();
-        const extension = blob.type.includes("png") ? "png" : "jpg";
-
-        count++;
-        zip.file(`photo-${count}.${extension}`, blob);
-      } catch (error) {
-        console.error("Photo download failed:", src, error);
-      }
-    }
-
-    if (count === 0) {
-      alert("Could not download selected photos.");
-      return;
-    }
-
-    const content = await zip.generateAsync({ type: "blob" });
-    const downloadURL = URL.createObjectURL(content);
-    const link = document.createElement("a");
-
-    link.href = downloadURL;
-    link.download = "vehicle-photos.zip";
-    link.click();
-
-    URL.revokeObjectURL(downloadURL);
-  } catch (error) {
-    alert("ZIP creation failed. Please try again.");
-    console.error(error);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Download Selected Photos (ZIP)";
-  }
-};
-
-
+// PHOTO SELECTION
 document.getElementById("selectAll").onclick = () => {
-  if(selectedPhotos.size === photos.length){
-    selectedPhotos.clear();
-  } else {
-    photos.forEach(src => selectedPhotos.add(src));
-  }
+  const checkboxes =
+    document.querySelectorAll("#gallery input[type=checkbox]");
 
-  document.querySelectorAll("#gallery input[type=checkbox]")
-    .forEach((checkbox, index) => {
-      checkbox.checked = selectedPhotos.has(photos[index]);
-    });
+  const allSelected =
+    checkboxes.length > 0 &&
+    Array.from(checkboxes).every(box => box.checked);
+
+  checkboxes.forEach(box => {
+    box.checked = !allSelected;
+    const src = box.dataset.src;
+
+    if (box.checked) selectedPhotos.add(src);
+    else selectedPhotos.delete(src);
+  });
 
   updateSelectionCount();
 };
 
-const val=k=>document.querySelector(`[data-key="${k}"]`).value.trim();
-function render(){let lines=[val("model")||"VEHICLE LISTING",`Year: ${val("year")||"-"}`,`Mileage: ${val("mileage")||"-"}`,`Transmission: ${val("transmission")||"-"}`,`Engine Capacity: ${val("engine")||"-"}`,`Fuel: ${val("fuel")||"-"}`,`Drive: ${val("drive")||"-"}`,`Steering: ${val("steering")||"-"}`,`Exterior Color: ${val("color")||"-"}`];
-if(val("doors"))lines.push(`Doors: ${val("doors")}`);if(val("seats"))lines.push(`Seats: ${val("seats")}`);
-lines.push("","FEATURES:",...(document.getElementById("features").value.split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>"* "+x)));
-if(document.getElementById("price").value.trim())lines.push("",`VEHICLE PRICE: $${document.getElementById("price").value.trim()} USD`);
-document.getElementById("output").textContent=lines.join("\n")}
-document.getElementById("extract").onclick=async()=>{
-const url=document.getElementById("url").value.trim(),status=document.getElementById("status");
-if(!url){status.textContent="Please enter a URL.";return}
-let worker=localStorage.getItem("workerUrl");
-if(!worker){status.textContent="Backend not connected yet. Deploy the Cloudflare Worker and set its URL in this browser's localStorage as workerUrl.";return}
-status.textContent="Extracting…";
-try{const r=await fetch(worker.replace(/\/$/,"")+"/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
-const data=await r.json();if(!r.ok)throw new Error(data.error||"Extraction failed");
-const mapping={model:"model",year:"year",mileage:"mileage",transmission:"transmission",engine:"engine",fuel:"fuel",drive:"drive",steering:"steering",color:"color",doors:"doors",seats:"seats"};
-Object.entries(mapping).forEach(([k,v])=>{if(data.specs?.[v])document.querySelector(`[data-key="${k}"]`).value=data.specs[v]});
-if(data.features?.length)document.getElementById("features").value=data.features.join("\n");
-if(data.price)document.getElementById("price").value=data.price;
-photos=data.photos||[];const g=document.getElementById("gallery");g.innerHTML="";
+// ZIP DOWNLOAD
+document.getElementById("downloadSelected").onclick = async () => {
+  if (selectedPhotos.size === 0) {
+    alert("Please select photos first.");
+    return;
+  }
 
-selectedPhotos.clear();
+  if (typeof JSZip === "undefined") {
+    alert("ZIP library did not load. Please refresh the page.");
+    return;
+  }
 
-photos.forEach(src => {
-  const card = document.createElement("div");
+  const button = document.getElementById("downloadSelected");
+  button.disabled = true;
+  button.textContent = "Creating ZIP...";
 
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
-  checkbox.checked = false;
-  checkbox.style.width = "auto";
+  try {
+    const zip = new JSZip();
+    let count = 0;
 
-  checkbox.onchange = () => {
-    if(checkbox.checked) selectedPhotos.add(src);
-    else selectedPhotos.delete(src);
-    updateSelectionCount();
-  };
+    for (const src of selectedPhotos) {
+      try {
+        const proxyURL =
+          WORKER_URL + "/image?url=" + encodeURIComponent(src);
 
-  const img = document.createElement("img");
-  img.src = src;
-  img.loading = "lazy";
-  img.onerror = () => card.remove();
+        const response = await fetch(proxyURL);
 
-  card.appendChild(checkbox);
-  card.appendChild(img);
-  g.appendChild(card);
-});
+        if (!response.ok) {
+          console.error("Image proxy error:", response.status, src);
+          continue;
+        }
 
-updateSelectionCount();
-document.getElementById("photoCount").textContent=`${photos.length} photo link(s) found.`;
-render();status.textContent="Extraction complete. Please verify the information.";
-}catch(e){status.textContent="Could not extract: "+e.message}
+        const blob = await response.blob();
+
+        const extension =
+          blob.type.includes("png") ? "png" :
+          blob.type.includes("webp") ? "webp" : "jpg";
+
+        count++;
+        zip.file(`vehicle-photo-${count}.${extension}`, blob);
+
+      } catch (error) {
+        console.error("Photo download failed:", src, error);
+      }
+    }
+
+    if (count === 0) {
+      alert("No photos could be downloaded. Check the image links and Worker.");
+      return;
+    }
+
+    const content = await zip.generateAsync({ type: "blob" });
+    const downloadURL = URL.createObjectURL(content);
+    const link = document.createElement("a");
+
+    link.href = downloadURL;
+    link.download = "vehicle-photos.zip";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(downloadURL), 3000);
+
+    alert(`${count} photos added to your ZIP file.`);
+
+  } catch (error) {
+    console.error(error);
+    alert("ZIP creation failed: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Download Selected Photos (ZIP)";
+  }
 };
-document.getElementById("copy").onclick=()=>{render();navigator.clipboard.writeText(document.getElementById("output").textContent);document.getElementById("status").textContent="Formatted listing copied."};
-document.getElementById("save").onclick=()=>{const blob=new Blob([photos.join("\n")],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="yokohama-photo-links.txt";a.click();URL.revokeObjectURL(a.href)};
-document.querySelectorAll("input,textarea").forEach(x=>x.addEventListener("input",render));
-</script></body></html>
+
+// EXTRACT LISTING
+document.getElementById("extract").onclick = async () => {
+  const url = document.getElementById("url").value.trim();
+  const status = document.getElementById("status");
+
+  if (!url) {
+    status.textContent = "Please enter a vehicle listing URL.";
+    return;
+  }
+
+  try {
+    status.textContent = "Extracting listing...";
+
+    const response = await fetch(WORKER_URL + "/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Extraction failed.");
+    }
+
+    const mapping = {
+      model: "model",
+      year: "year",
+      mileage: "mileage",
+      transmission: "transmission",
+      engine: "engine",
+      fuel: "fuel",
+      drive: "drive",
+      steering: "steering",
+      color: "color",
+      doors: "doors",
+      seats: "seats"
+    };
+
+    Object.entries(mapping).forEach(([key, source]) => {
+      const input = document.querySelector(`[data-key="${key}"]`);
+      input.value = data.specs?.[source] || "";
+    });
+
+    document.getElementById("features").value =
+      (data.features || []).join("\n");
+
+    document.getElementById("price").value = data.price || "";
+
+    photos = [...new Set(data.photos || [])];
+    selectedPhotos.clear();
+
+    const gallery = document.getElementById("gallery");
+    gallery.innerHTML = "";
+
+    photos.forEach(src => {
+      const card = document.createElement("div");
+      card.className = "photo-card";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.src = src;
+
+      checkbox.onchange = () => {
+        if (checkbox.checked) selectedPhotos.add(src);
+        else selectedPhotos.delete(src);
+
+        updateSelectionCount();
+      };
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.loading = "lazy";
+      img.alt = "Vehicle photo";
+
+      img.onerror = () => {
+        selectedPhotos.delete(src);
+        card.remove();
+        updateSelectionCount();
+      };
+
+      card.appendChild(checkbox);
+      card.appendChild(img);
+      gallery.appendChild(card);
+    });
+
+    updateSelectionCount();
+
+    document.getElementById("photoCount").textContent =
+      `${photos.length} photo link(s) found.`;
+
+    render();
+    status.textContent = "Extraction complete. Please verify the details.";
+
+  } catch (error) {
+    status.textContent = "Could not extract: " + error.message;
+  }
+};
+
+// COPY FORMATTED LISTING
+document.getElementById("copy").onclick = async () => {
+  render();
+
+  try {
+    await navigator.clipboard.writeText(
+      document.getElementById("output").textContent
+    );
+    document.getElementById("status").textContent =
+      "Formatted listing copied.";
+  } catch {
+    alert("Clipboard copy failed. Please copy the listing manually.");
+  }
+};
+
+// SAVE PHOTO LINKS
+document.getElementById("save").onclick = () => {
+  const blob = new Blob([photos.join("\n")], {
+    type: "text/plain"
+  });
+
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+
+  link.href = url;
+  link.download = "vehicle-photo-links.txt";
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+};
+
+document.querySelectorAll("input, textarea").forEach(input => {
+  input.addEventListener("input", render);
+});
+</script>
+
+</body>
+</html>
