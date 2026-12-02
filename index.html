@@ -1,3 +1,65 @@
+
+document.getElementById("downloadSelected").onclick = async () => {
+  if (selectedPhotos.size === 0) {
+    alert("Please select photos first.");
+    return;
+  }
+
+  if (typeof JSZip === "undefined") {
+    alert("ZIP library not loaded. Please refresh the page.");
+    return;
+  }
+
+  const button = document.getElementById("downloadSelected");
+  button.disabled = true;
+  button.textContent = "Creating ZIP...";
+
+  try {
+    const zip = new JSZip();
+    let count = 0;
+
+    for (const src of selectedPhotos) {
+      try {
+        const proxyURL =
+          "https://vehicle-extractor-api.elifaylintechnologist.workers.dev/image?url=" +
+          encodeURIComponent(src);
+
+        const response = await fetch(proxyURL);
+
+        if (!response.ok) continue;
+
+        const blob = await response.blob();
+        const extension = blob.type.includes("png") ? "png" : "jpg";
+
+        count++;
+        zip.file(`photo-${count}.${extension}`, blob);
+      } catch (error) {
+        console.error("Photo download failed:", src, error);
+      }
+    }
+
+    if (count === 0) {
+      alert("Could not download selected photos.");
+      return;
+    }
+
+    const content = await zip.generateAsync({ type: "blob" });
+    const downloadURL = URL.createObjectURL(content);
+    const link = document.createElement("a");
+
+    link.href = downloadURL;
+    link.download = "vehicle-photos.zip";
+    link.click();
+
+    URL.revokeObjectURL(downloadURL);
+  } catch (error) {
+    alert("ZIP creation failed. Please try again.");
+    console.error(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Download Selected Photos (ZIP)";
+  }
+};
 <!doctype html>
 <html lang="en">
 <head>
@@ -67,6 +129,68 @@ function updateSelectionCount(){
   document.getElementById("selectionCount").textContent =
     `${selectedPhotos.size} photo(s) selected`;
 }
+document.getElementById("downloadSelected").onclick = async () => {
+  if (selectedPhotos.size === 0) {
+    alert("Please select photos first.");
+    return;
+  }
+
+  if (typeof JSZip === "undefined") {
+    alert("ZIP library not loaded. Please refresh the page.");
+    return;
+  }
+
+  const button = document.getElementById("downloadSelected");
+  button.disabled = true;
+  button.textContent = "Creating ZIP...";
+
+  try {
+    const zip = new JSZip();
+    let count = 0;
+
+    for (const src of selectedPhotos) {
+      try {
+        const proxyURL =
+          "https://vehicle-extractor-api.elifaylintechnologist.workers.dev/image?url=" +
+          encodeURIComponent(src);
+
+        const response = await fetch(proxyURL);
+
+        if (!response.ok) continue;
+
+        const blob = await response.blob();
+        const extension = blob.type.includes("png") ? "png" : "jpg";
+
+        count++;
+        zip.file(`photo-${count}.${extension}`, blob);
+      } catch (error) {
+        console.error("Photo download failed:", src, error);
+      }
+    }
+
+    if (count === 0) {
+      alert("Could not download selected photos.");
+      return;
+    }
+
+    const content = await zip.generateAsync({ type: "blob" });
+    const downloadURL = URL.createObjectURL(content);
+    const link = document.createElement("a");
+
+    link.href = downloadURL;
+    link.download = "vehicle-photos.zip";
+    link.click();
+
+    URL.revokeObjectURL(downloadURL);
+  } catch (error) {
+    alert("ZIP creation failed. Please try again.");
+    console.error(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Download Selected Photos (ZIP)";
+  }
+};
+
 
 document.getElementById("selectAll").onclick = () => {
   if(selectedPhotos.size === photos.length){
