@@ -45,8 +45,8 @@ small,.muted{color:var(--muted)}#status{margin-top:12px;color:var(--gold)}
 <section class="panel"><h2>Formatted listing</h2><pre id="output">Your formatted listing will appear here.</pre></section>
 <small>Note: extraction depends on the source website. Some sites block automated access or load listing data with JavaScript. Verify all details before sending to customers.</small>
 </main>
-<script>
-const names=["Model title","Year","Mileage","Transmission","Engine Capacity","Fuel","Drive","Steering","Exterior Color","Doors","Seats"];
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>const names=["Model title","Year","Mileage","Transmission","Engine Capacity","Fuel","Drive","Steering","Exterior Color","Doors","Seats"];
 const keys=["model","year","mileage","transmission","engine","fuel","drive","steering","color","doors","seats"];
 const fields=document.getElementById("fields");
 names.forEach((n,i)=>{const d=document.createElement("div");d.innerHTML=`<label>${n}</label><input data-key="${keys[i]}" placeholder="${n}">`;fields.appendChild(d)});
